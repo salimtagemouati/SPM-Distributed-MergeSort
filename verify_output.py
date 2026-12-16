@@ -4,9 +4,11 @@ Output verification script
 Verifies that sorted files are correctly sorted and match between implementations
 """
 
+import hashlib
 import struct
 import sys
 import os
+from collections import Counter
 from typing import List, Tuple
 
 def read_records(filename: str) -> List[Tuple[int, bytes]]:
@@ -108,6 +110,37 @@ def compare_files(file1: str, file2: str) -> bool:
         print(f"✗ Found {mismatches} mismatches")
         return False
 
+def record_multiset(records: List[Tuple[int, bytes]]) -> Counter:
+    """Order-independent fingerprint: how many times each (key, payload) appears."""
+    return Counter(
+        hashlib.blake2b(struct.pack('<Q', key) + payload, digest_size=16).digest()
+        for key, payload in records
+    )
+
+def verify_against_input(sorted_file: str, input_file: str) -> bool:
+    """Check the output is sorted and holds exactly the input's records (none lost, duplicated or altered)."""
+    print(f"Verifying {sorted_file} against input {input_file}...")
+    for path in (sorted_file, input_file):
+        if not os.path.exists(path):
+            print(f"Error: {path} does not exist")
+            return False
+
+    output = read_records(sorted_file)
+    original = read_records(input_file)
+
+    if not verify_sorted(output):
+        print("✗ Output is not properly sorted")
+        return False
+    if len(output) != len(original):
+        print(f"✗ Record count differs: output {len(output)}, input {len(original)}")
+        return False
+    if record_multiset(output) != record_multiset(original):
+        print("✗ Output records do not match the input records")
+        return False
+
+    print(f"✓ Sorted, and all {len(output)} input records are present unchanged")
+    return True
+
 def verify_single_file(filename: str) -> bool:
     """Verify that a single file is properly sorted"""
     print(f"Verifying {filename}...")
@@ -130,13 +163,17 @@ def main():
     if len(sys.argv) < 2:
         print("Usage:")
         print("  python3 verify_output.py <file1> [file2]")
+        print("  python3 verify_output.py <sorted_file> --input <original_file>")
         print("  - If one file: verify it's sorted")
         print("  - If two files: compare they're identical and sorted")
+        print("  - With --input: verify it's sorted and holds exactly the input's records")
         sys.exit(1)
     
     file1 = sys.argv[1]
-    
-    if len(sys.argv) == 2:
+
+    if len(sys.argv) == 4 and sys.argv[2] == "--input":
+        success = verify_against_input(file1, sys.argv[3])
+    elif len(sys.argv) == 2:
         # Verify single file
         success = verify_single_file(file1)
     else:

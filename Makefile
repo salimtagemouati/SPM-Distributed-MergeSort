@@ -89,15 +89,15 @@ test-basic: all generate-test-data
 	
 	# Test OpenMP version
 	./$(OPENMP_TARGET) test_data/test500K_64B.bin test_output/output_omp.bin 4
-	python3 verify_output.py test_output/output_omp.bin
+	python3 verify_output.py test_output/output_omp.bin --input test_data/test500K_64B.bin
 	
 	# Test FastFlow version
 	./$(FASTFLOW_TARGET) test_data/test500K_64B.bin test_output/output_ff.bin 4
-	python3 verify_output.py test_output/output_ff.bin
+	python3 verify_output.py test_output/output_ff.bin --input test_data/test500K_64B.bin
 	
 	# Test MPI+OpenMP version (single node)
 	mpirun -np 1 ./$(HYBRID_TARGET) test_data/test500K_64B.bin test_output/output_hybrid.bin 4
-	python3 verify_output.py test_output/output_hybrid.bin
+	python3 verify_output.py test_output/output_hybrid.bin --input test_data/test500K_64B.bin
 	
 	# Compare outputs (should be identical)
 	@echo "🔍 Comparing outputs..."

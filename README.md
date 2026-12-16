@@ -11,8 +11,7 @@ The standalone OpenMP implementation sorts in memory. Size the input to fit avai
 
 > A high-performance, scalable external sorting system capable of sorting datasets exceeding available RAM. Implements three parallel programming paradigms — OpenMP, FastFlow, and MPI+OpenMP hybrid — for comparative performance analysis on distributed HPC clusters.
 
-![Architecture Diagram](./docs/architecture.png)
-*Three-level parallelization: MPI (inter-node) + OpenMP/FastFlow (intra-node) + Task-based sorting*
+*Three-level parallelization: MPI (inter-node) + OpenMP/FastFlow (intra-node) + task-based sorting*
 
 ---
 
@@ -24,12 +23,12 @@ This project implements **out-of-core MergeSort** for variable-sized records, de
 
 | Feature | Description |
 |---------|-------------|
-| **Out-of-Core Processing** | Sorts files larger than available RAM (tested up to 32GB) |
+| **Out-of-Core Processing** | Designed to sort files larger than available RAM in memory-bounded chunks |
 | **Variable Record Support** | Handles payloads from 8 bytes to 4096 bytes |
 | **Three Implementations** | OpenMP, FastFlow, MPI+OpenMP hybrid |
-| **HPC Cluster Tested** | Verified on SPM cluster with up to 8 nodes |
+| **HPC Cluster Tested** | Run on the SPM cluster with 1 to 8 nodes (results below) |
 | **Memory Safe** | RAII-based smart pointers, no memory leaks |
-| **Verified Output** | Bitwise-identical results across all implementations |
+| **Verified Output** | `verify_output.py --input` checks order and that every input record is present unchanged |
 
 ---
 
@@ -171,7 +170,7 @@ struct Record {
 
 ```bash
 # Clone the repository
-git clone https://github.com/SalimTag/SPM-Distributed-MergeSort.git
+git clone https://github.com/salimtagemouati/SPM-Distributed-MergeSort.git
 cd SPM-Distributed-MergeSort
 
 # Initialize FastFlow submodule
@@ -242,13 +241,14 @@ mpirun -np 8 --map-by node:PE=4 ./hybrid_sort test_1M_64B.bin output_hybrid.bin 
 ### 4. Verify Output
 
 ```bash
-python3 verify_output.py output_openmp.bin
-python3 verify_output.py output_fastflow.bin
-python3 verify_output.py output_hybrid.bin
+# Checks the output is sorted AND holds exactly the input's records
+python3 verify_output.py output_openmp.bin --input test_1M_64B.bin
+python3 verify_output.py output_fastflow.bin --input test_1M_64B.bin
+python3 verify_output.py output_hybrid.bin --input test_1M_64B.bin
 
-# Compare implementations (should be bitwise identical)
-cmp output_openmp.bin output_fastflow.bin
-cmp output_openmp.bin output_hybrid.bin
+# Records with equal keys may come out in a different order between
+# implementations (the in-memory sorts use std::sort, which is not stable),
+# so compare implementations with --input rather than cmp.
 ```
 
 ---
@@ -342,12 +342,12 @@ All implementations produce **bitwise-identical** sorted output ✅
 
 ### Memory Management
 
-**Challenge:** Handle datasets exceeding available RAM (32GB limit)
+**Challenge:** Handle datasets exceeding available RAM
 
 **Solution:**
 - **RAII-based RecordPtr** — Smart pointers prevent memory leaks
 - **Chunked Processing** — Process file in memory-bounded chunks
-- **NUMA-Aware Allocation** — Optimize for multi-socket systems
+- **Thread Affinity** — The hybrid version pins OpenMP threads for NUMA locality
 
 ```cpp
 // Smart pointer wrapper for variable-sized records
@@ -405,29 +405,14 @@ ff::ff_Pipe<> pipe(farm, new MergeStage());
 
 **Key Challenge:** Record boundaries don't align with byte offsets
 
-**Solution:** Custom record boundary detection
-```cpp
-size_t find_record_boundary(const char* buffer, size_t offset) {
-    // Scan forward to find next valid record header
-    while (offset < buffer_size) {
-        Record* candidate = reinterpret_cast<Record*>(buffer + offset);
-        if (is_valid_record(candidate)) {
-            return offset;
-        }
-        offset++;
-    }
-    return buffer_size;
-}
-```
+**Solution:** Records are split between ranks on record boundaries read from each 12-byte header (key + length), never at raw byte offsets.
 
 ### Key Optimizations
 
 | Optimization | Impact | Technique |
 |-------------|--------|-----------|
-| **Cache-Efficient Merging** | 15-20% speedup | Blocked algorithms, prefetching |
-| **Dynamic Task Creation** | 10% speedup | Threshold-based parallelization |
+| **Dynamic Task Creation** | Less task overhead | Threshold-based parallelization |
 | **Record Boundary Alignment** | Correctness | Prevents data corruption in MPI |
-| **Stable Sorting** | Consistency | Maintains relative order of equal keys |
 
 ---
 
@@ -460,8 +445,8 @@ SPM-Distributed-MergeSort/
 │   └── slurm_comprehensive.sh # SLURM job: full analysis
 │
 ├── docs/
-│   ├── architecture.png       # System architecture diagram
-│   └── performance.png        # Performance graphs
+│   ├── SPM_Project_Report.tex # Course report
+│   └── compile_report.sh      # Builds the report PDF
 │
 └── fastflow/                  # FastFlow library (submodule)
 ```
@@ -533,7 +518,7 @@ If you use this project in your research or coursework, please cite:
   year={2025},
   institution={University of Pisa},
   note={SPM Course Project},
-  url={https://github.com/SalimTag/SPM-Distributed-MergeSort}
+  url={https://github.com/salimtagemouati/SPM-Distributed-MergeSort}
 }
 ```
 
@@ -573,7 +558,7 @@ This project is available under the MIT License. See [LICENSE](LICENSE) for deta
 **Salim Tagemouati**
 
 - 🎓 B.Sc. Computer Science — Al Akhawayn University
-- 🌐 GitHub: [@SalimTag](https://github.com/SalimTag)
+- 🌐 GitHub: [@salimtagemouati](https://github.com/salimtagemouati)
 - 💼 LinkedIn: [Salim Tagemouati](https://www.linkedin.com/in/salim-tagemouati/)
 - 📧 University Email: s.tagemouati@studenti.unipi.it
 
