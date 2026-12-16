@@ -30,6 +30,43 @@ This project implements **out-of-core MergeSort** for variable-sized records, de
 
 ---
 
+## 📊 Performance Results
+
+### Single-Node Performance
+**Dataset:** 1M records, 64-byte payloads
+
+| Implementation | Time (ms) | Threads/Workers | Speedup | Efficiency |
+|----------------|-----------|-----------------|---------|------------|
+| **MPI+OpenMP** (1 rank) | **2,040** | 4 | **1.00×** | **100%** |
+| OpenMP | 3,349 | 4 | 0.61× | 61% |
+| FastFlow | 4,364 | 4 | 0.47× | 47% |
+
+**Winner:** MPI+OpenMP hybrid achieves best single-node performance ⚡
+
+### Multi-Node Scalability
+**Dataset:** 1M records, 64-byte payloads, 4 threads per node
+
+| MPI Ranks | Nodes | Time (ms) | Speedup | Efficiency |
+|-----------|-------|-----------|---------|------------|
+| 1 | 1 | 2,040 | 1.00× | 100% |
+| 2 | 2 | 2,463 | 0.83× | 41.6% |
+| 4 | 4 | 2,431 | 0.84× | 21.0% |
+| 8 | 8 | 2,437 | 0.84× | 10.5% |
+
+**Analysis:** Communication overhead dominates for this dataset size. Single-node configuration is optimal for datasets < 10M records.
+
+### Large Payload Performance
+**Dataset:** 1M records, 1024-byte payloads
+
+| Implementation | Time (ms) | Memory Usage | Bottleneck |
+|----------------|-----------|--------------|------------|
+| OpenMP | 9,233 | ~1.2GB | Memory bandwidth |
+| MPI+OpenMP | 9,715 | ~1.2GB | Memory bandwidth |
+
+**Observation:** Large payloads shift bottleneck from computation to memory bandwidth.
+
+---
+
 ## 🏗️ Architecture
 
 ### Record Structure
@@ -210,43 +247,6 @@ python3 verify_output.py output_hybrid.bin
 cmp output_openmp.bin output_fastflow.bin
 cmp output_openmp.bin output_hybrid.bin
 ```
-
----
-
-## 📊 Performance Results
-
-### Single-Node Performance
-**Dataset:** 1M records, 64-byte payloads
-
-| Implementation | Time (ms) | Threads/Workers | Speedup | Efficiency |
-|----------------|-----------|-----------------|---------|------------|
-| **MPI+OpenMP** (1 rank) | **2,040** | 4 | **1.00×** | **100%** |
-| OpenMP | 3,349 | 4 | 0.61× | 61% |
-| FastFlow | 4,364 | 4 | 0.47× | 47% |
-
-**Winner:** MPI+OpenMP hybrid achieves best single-node performance ⚡
-
-### Multi-Node Scalability
-**Dataset:** 1M records, 64-byte payloads, 4 threads per node
-
-| MPI Ranks | Nodes | Time (ms) | Speedup | Efficiency |
-|-----------|-------|-----------|---------|------------|
-| 1 | 1 | 2,040 | 1.00× | 100% |
-| 2 | 2 | 2,463 | 0.83× | 41.6% |
-| 4 | 4 | 2,431 | 0.84× | 21.0% |
-| 8 | 8 | 2,437 | 0.84× | 10.5% |
-
-**Analysis:** Communication overhead dominates for this dataset size. Single-node configuration is optimal for datasets < 10M records.
-
-### Large Payload Performance
-**Dataset:** 1M records, 1024-byte payloads
-
-| Implementation | Time (ms) | Memory Usage | Bottleneck |
-|----------------|-----------|--------------|------------|
-| OpenMP | 9,233 | ~1.2GB | Memory bandwidth |
-| MPI+OpenMP | 9,715 | ~1.2GB | Memory bandwidth |
-
-**Observation:** Large payloads shift bottleneck from computation to memory bandwidth.
 
 ---
 
@@ -448,6 +448,8 @@ SPM-Distributed-MergeSort/
 ├── generate_records.cpp       # Test data generator
 ├── verify_output.py           # Python verification script
 ├── verify_sort.cpp            # C++ verification utility
+│
+├── dev/                       # MPI debugging programs used during development
 │
 ├── examples/
 │   ├── slurm_openmp_test.sh   # SLURM job: OpenMP scaling
