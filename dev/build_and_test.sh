@@ -1,4 +1,5 @@
 #!/bin/bash
+cd "$(dirname "$0")/.." || exit 1
 
 # Distributed MergeSort - Comprehensive Build and Test Script
 # Author: Salim Tagemouati

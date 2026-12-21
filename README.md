@@ -2,20 +2,26 @@
 
 The standalone OpenMP implementation sorts in memory. Size the input to fit available RAM. The distributed and external-sort variants have separate memory and temporary-storage requirements.
 
+## Quick start
 
-[![C++](https://img.shields.io/badge/C++-17-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)](https://isocpp.org/)
-[![OpenMP](https://img.shields.io/badge/OpenMP-4.5+-A5D6A7?style=for-the-badge&logo=openmp&logoColor=black)](https://www.openmp.org/)
-[![MPI](https://img.shields.io/badge/MPI-OpenMPI-2088FF?style=for-the-badge)](https://www.open-mpi.org/)
-[![FastFlow](https://img.shields.io/badge/FastFlow-Parallel-FF6B6B?style=for-the-badge)](https://github.com/fastflow/fastflow)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg?style=for-the-badge)](LICENSE)
+```bash
+git clone --recursive https://github.com/salimtagemouati/SPM-Distributed-MergeSort.git
+cd SPM-Distributed-MergeSort
+```
 
-> A high-performance, scalable external sorting system capable of sorting datasets exceeding available RAM. Implements three parallel programming paradigms — OpenMP, FastFlow, and MPI+OpenMP hybrid — for comparative performance analysis on distributed HPC clusters.
+## Tests
 
-*Three-level parallelization: MPI (inter-node) + OpenMP/FastFlow (intra-node) + task-based sorting*
+Run this small round trip on Linux with GCC, OpenMPI and Python installed.
 
----
+```sh
+make all CXX=g++
+./generate_records input.bin 1024 64
+./openmp_sort input.bin sorted.bin 2
+./verify_sort sorted.bin
+python3 verify_output.py sorted.bin --input input.bin
+```
 
-## 🎯 Project Overview
+## Project Overview
 
 This project implements **out-of-core MergeSort** for variable-sized records, designed to handle datasets that exceed system memory. Developed for the **Structured Parallel Programming Models (SPM)** course at University of Pisa under Prof. Massimo Torquati.
 
@@ -32,7 +38,7 @@ This project implements **out-of-core MergeSort** for variable-sized records, de
 
 ---
 
-## 📊 Performance Results
+## Performance Results
 
 ### Single-Node Performance
 **Dataset:** 1M records, 64-byte payloads
@@ -69,7 +75,7 @@ This project implements **out-of-core MergeSort** for variable-sized records, de
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 ### Record Structure
 
@@ -149,8 +155,6 @@ struct Record {
 
 ---
 
-## 🚀 Quick Start
-
 ### Prerequisites
 
 | Requirement | Version | Purpose |
@@ -169,12 +173,7 @@ struct Record {
 ### Installation
 
 ```bash
-# Clone the repository
-git clone https://github.com/salimtagemouati/SPM-Distributed-MergeSort.git
-cd SPM-Distributed-MergeSort
 
-# Initialize FastFlow submodule
-git submodule update --init --recursive
 ```
 
 ### Compilation
@@ -197,7 +196,7 @@ make clean && make all
 
 ---
 
-## 💻 Usage
+## Usage
 
 ### 1. Generate Test Data
 
@@ -253,7 +252,7 @@ python3 verify_output.py output_hybrid.bin --input test_1M_64B.bin
 
 ---
 
-## 🧪 Testing on HPC Cluster
+## Testing on HPC Cluster
 
 ### Cluster Environment
 
@@ -338,7 +337,7 @@ All implementations produce **bitwise-identical** sorted output ✅
 
 ---
 
-## 🔬 Technical Deep Dive
+## Technical Deep Dive
 
 ### Memory Management
 
@@ -416,7 +415,7 @@ ff::ff_Pipe<> pipe(farm, new MergeStage());
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 SPM-Distributed-MergeSort/
@@ -453,7 +452,7 @@ SPM-Distributed-MergeSort/
 
 ---
 
-## 🔍 Performance Analysis
+## Performance Analysis
 
 ### Bottleneck Identification
 
@@ -480,7 +479,7 @@ SPM-Distributed-MergeSort/
 
 ---
 
-## 🎓 Academic Context
+## Academic Context
 
 ### Course Information
 
@@ -507,7 +506,7 @@ This project demonstrates:
 
 ---
 
-## 📖 Citation
+## Citation
 
 If you use this project in your research or coursework, please cite:
 
@@ -524,7 +523,7 @@ If you use this project in your research or coursework, please cite:
 
 ---
 
-## 🛠️ Future Enhancements
+## Future Enhancements
 
 - [ ] **Parallel I/O** — MPI-IO for distributed file access
 - [ ] **Dynamic Load Balancing** — Work-stealing for heterogeneous systems
@@ -535,7 +534,7 @@ If you use this project in your research or coursework, please cite:
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 This is an academic project, but suggestions for improvements are welcome!
 
@@ -547,13 +546,13 @@ This is an academic project, but suggestions for improvements are welcome!
 
 ---
 
-## 📄 License
+## License
 
 This project is available under the MIT License. See [LICENSE](LICENSE) for details.
 
 ---
 
-## 👨‍💻 Author
+## Author
 
 **Salim Tagemouati**
 
