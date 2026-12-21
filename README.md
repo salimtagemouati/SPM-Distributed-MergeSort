@@ -170,12 +170,6 @@ struct Record {
 - Intel Xeon processors, 32GB RAM per node
 - High-speed interconnect for MPI communication
 
-### Installation
-
-```bash
-
-```
-
 ### Compilation
 
 ```bash
