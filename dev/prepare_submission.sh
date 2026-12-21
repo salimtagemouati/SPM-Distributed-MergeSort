@@ -1,4 +1,5 @@
 #!/bin/bash
+cd "$(dirname "$0")/.." || exit 1
 
 # Project submission preparation script
 # Prepares everything for GitHub and submission

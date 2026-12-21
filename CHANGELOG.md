@@ -127,4 +127,4 @@ This implementation was developed as part of the Structured Parallel Programming
 
 For detailed technical information, see [README.md](README.md).  
 For build instructions, see the included [Makefile](Makefile).  
-For automated testing, use [build_and_test.sh](build_and_test.sh).
+For automated testing, use [build_and_test.sh](dev/build_and_test.sh).

@@ -1,0 +1,17 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - run: sudo apt-get update && sudo apt-get install -y g++ libopenmpi-dev openmpi-bin
+      - run: make all CXX=g++
+      - run: ./generate_records input.bin 1024 64
+      - run: ./openmp_sort input.bin sorted.bin 2
+      - run: ./verify_sort sorted.bin
+      - run: python3 verify_output.py sorted.bin --input input.bin
